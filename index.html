@@ -1,1 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>데이트 비용 노트</title>
+<meta name="description" content="커플 데이트 비용을 기록하고 요일별로 분석하는 페이지">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe9e6,#1d1216);--card:light-dark(#fff,#2a1b20);--ink:light-dark(#2b1218,#f8e9ea);--mute:light-dark(#79555d,#c3a2a9);--line:light-dark(#efd3d2,#4a3138);--top:light-dark(#a91d3e,#74142c);--g:light-dark(#d93a63,#e8567c);--b:light-dark(#257de0,#338ced)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,.num{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400;margin:0;line-height:1.1}
+h2{font-size:24px;margin-bottom:16px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.w{max-width:1100px;margin:auto;padding-inline:max(16px,4vw)}
+.card{background:var(--card);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
 
+<style>
+header{background:var(--top);color:#fff;padding-block:22px 92px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{font-size:26px}
+.month{display:flex;align-items:center;gap:4px}
+.month button{background:#ffffff24;border:0;border-radius:12px;min-width:44px;padding:0 12px}
+.month b{min-width:112px;text-align:center}
+.month button[aria-pressed=true]{background:#fff;color:#a91d3e}
+.sum{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:end;justify-content:space-between;margin-top:26px}
+.sum p{margin:0}.sum .num{font-size:clamp(46px,10vw,76px);line-height:1}
+.next .num{font-size:32px;margin-top:4px}
+header :focus-visible{outline-color:#fff}
+</style>
+<header><div class="w">
+ <div class="bar"><h1>데이트 비용 노트</h1>
+  <div class="month"><button id="prev" aria-label="이전 달">‹</button><b id="mon"></b><button id="nextm" aria-label="다음 달">›</button><button id="all" aria-pressed="false">전체</button></div></div>
+ <div class="sum"><div><p id="sumlab">둘이 쓴 총 금액</p><p class="num" id="total">0원</p><p id="cnt" style="margin-top:10px"></p></div>
+  <div class="next"><p>다음에 낼 사람</p><p class="num" id="turn">–</p><p id="last" style="margin-top:8px"></p></div></div>
+</div></header>
+
+<style>
+main.w{display:grid;margin-top:-66px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding-bottom:60px}
+@media(max-width:760px){main.w{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:0 0 18px}legend,.lab{display:block;padding:0;margin-bottom:6px;font-weight:600}
+.field{margin-bottom:18px}
+.in{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px}
+.row{display:flex;gap:8px;align-items:center}.row .in{flex:1}
+#dow{flex:none;font-weight:600}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick label,.cats label{position:relative;display:flex;align-items:center;justify-content:center;min-height:50px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600}
+.pick input,.cats input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.pick label:has(:checked){color:#fff;border-color:transparent}
+.pick label:nth-child(1):has(:checked){background:#c92f58}.pick label:nth-child(2):has(:checked){background:#1c69c2}
+.cats{display:flex;flex-wrap:wrap;gap:6px}.cats label{min-height:44px;padding:0 14px;font-weight:400}
+.cats label:has(:checked){background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pick label:has(:focus-visible),.cats label:has(:focus-visible){outline:3px solid var(--b);outline-offset:2px}
+#amt{font-size:22px;text-align:right}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.quick button,.ghost{background:none;border:1.5px solid var(--line);border-radius:12px;font-size:14px;padding:0 4px}
+.save{width:100%;min-height:54px;border:0;border-radius:14px;background:#a91d3e;color:#fff;font-weight:600}
+.save:disabled{opacity:.5}
+#cancel{width:100%;margin-top:8px}#msg{margin:10px 0 0;min-height:1.5em;font-size:15px}
+.chart{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(2px,1vw,8px)}
+.chart button{background:none;border:0;padding:0;border-radius:10px;display:block}
+.chart button[aria-pressed=true]{background:var(--bg)}
+.plot{height:220px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1.5px solid var(--line)}
+.plot i{display:block;width:min(24px,60%);margin-top:2px}.plot i.top{border-radius:4px 4px 0 0}
+.plot span{font-size:13px;line-height:1.4}
+.day{display:block;padding:6px 0;font-weight:600}
+.key{display:flex;gap:16px;font-size:15px;margin-bottom:8px}
+#read{margin:14px 0 0;font-size:15px;color:var(--mute);min-height:3em}
+</style>
+<main class="w">
+<section class="card"><h2 id="ftitle">비용 기록하기</h2>
+<form id="f" autocomplete="off">
+ <div class="field"><label class="lab" for="date">날짜</label><div class="row"><input class="in" type="date" id="date" required><span id="dow"></span></div></div>
+ <fieldset><legend>누가 냈나요?</legend><div class="pick"><label><input type="radio" name="who" id="who-g" value="g">여친</label><label><input type="radio" name="who" id="who-b" value="b">남친</label></div></fieldset>
+ <fieldset><legend>항목</legend><div class="cats" id="cats"></div></fieldset>
+ <div class="field"><label class="lab" for="amt">금액</label><div class="row"><input class="in" id="amt" inputmode="numeric" placeholder="0"><span>원</span></div>
+ <div class="quick"><button type="button" data-a="1000">+1천</button><button type="button" data-a="5000">+5천</button><button type="button" data-a="10000">+1만</button><button type="button" data-a="50000">+5만</button></div></div>
+ <button class="save" id="save" disabled>불러오는 중</button>
+ <button type="button" class="ghost" id="cancel" hidden>수정 취소</button>
+ <p id="msg" role="status"></p>
+</form></section>
+<section class="card"><h2>요일별로 쓴 금액</h2>
+ <div class="key"><span><i class="dot" style="background:var(--g)"></i>여친</span><span><i class="dot" style="background:var(--b)"></i>남친</span></div>
+ <div class="chart" id="chart"></div><p id="read" aria-live="polite"></p><h2 style="margin-top:22px">낸 사람별</h2><div id="ppl"></div></section>
+
+<style>
+.hb{margin-bottom:16px}.hb div{display:flex;justify-content:space-between;gap:10px}.hb u{display:block;height:12px;margin-top:4px;background:var(--bg);border-radius:4px}
+.hb i{display:block;height:100%;border-radius:0 4px 4px 0}
+.hb small{color:var(--mute);font-size:14px}.empty{color:var(--mute);margin:0}
+</style>
+<section class="card list"><h2>항목별</h2><div id="catb"></div></section>
+
+<style>
+.list{grid-column:1/-1}.list ul{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.list strong{text-align:right;font-variant-numeric:tabular-nums}
+.act{display:flex;gap:6px}.act button{padding:0 12px}
+@media(max-width:560px){.list li{grid-template-columns:minmax(0,1fr) auto}.act{justify-content:end;grid-column:2}.list strong{grid-row:1;grid-column:2}}
+#undo{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2b1218;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:4px 6px 4px 18px;display:flex;gap:12px;align-items:center;white-space:nowrap;z-index:5}
+#undo button{border:0;background:#fff;color:#2b1218;border-radius:10px;padding:0 14px}
+</style>
+<section class="card list"><h2>기록</h2><ul id="ul"></ul><p class="empty" id="none"></p></section>
+<section class="card list"><h2>백업</h2><p style="margin:0 0 14px">기록은 이 브라우저에만 저장돼요. 파일로 백업하면 다른 기기에서도 불러올 수 있어요.</p>
+<div class="act" style="justify-content:start"><button class="ghost" id="out">백업 파일 저장</button><button class="ghost" id="inb">백업 불러오기</button></div><input type="file" id="file" accept=".json,application/json" aria-label="백업 파일" hidden><p id="bmsg" role="status"></p></section>
+</main>
+<div id="undo" role="status" hidden><span>삭제했어요</span><button id="undob">되돌리기</button></div>
+
+<script>{
+const $=i=>document.getElementById(i),D='일월화수목금토',N={g:'여친',b:'남친'},C=['식사','카페','영화·놀이','교통','선물','기타'];
+const won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const dow=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const short=n=>n>=10000?(Math.round(n/1000)/10).toLocaleString('ko-KR')+'만':n>=1000?Math.round(n/100)/10+'천':String(n);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+$('cats').innerHTML=C.map((c,i)=>`<label><input type="radio" name="cat" id="cat-${i}" value="${c}">${c}</label>`).join('');
+// 저장소: 이 브라우저의 localStorage에 { id: 기록 } 형태로 저장
+const KEY='date-cost-v1';
+const okRow=v=>v&&/^\d{4}-\d\d-\d\d$/.test(v.date)&&Object.hasOwn(N,v.who)&&Number.isFinite(v.amount)&&v.amount>0;
+const store={
+  cb:null,
+  read(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return{}}},
+  write(all){localStorage.setItem(KEY,JSON.stringify(all));this.fire()},
+  fire(){this.cb?.({docs:Object.entries(this.read()).map(([id,v])=>({id,data:()=>v}))})},
+  onSnapshot(f){this.cb=f;this.fire()},
+  doc(id=Date.now().toString(36)+Math.random().toString(36).slice(2,8)){return{
+    set:async v=>store.write({...store.read(),[id]:v}),
+    delete:async()=>{const all=store.read();delete all[id];store.write(all)}}},
+  merge(data){const good=Object.entries(data??{}).filter(([,v])=>okRow(v)).map(([id,v])=>[id,{date:v.date,who:v.who,cat:v.cat,amount:v.amount,at:Number(v.at)||0}]);
+    if(!good.length)throw Error('empty');this.write({...this.read(),...Object.fromEntries(good)});return good.length}
+};
+addEventListener('storage',e=>e.key===KEY&&store.fire()); // 다른 탭에서 바뀌면 반영
+
+let col=null,rows=[],ready=false,busy=false,mon=today().slice(0,7),all=false,edit=null,dirtyDate=false,dirtyWho=false,sel=null,gone=null,ut;
+
+const radio=(n,v)=>document.getElementsByName(n).forEach(r=>r.checked=r.value===v);
+const val=n=>document.querySelector(`[name=${n}]:checked`)?.value;
+const nextWho=()=>rows[0]?(rows[0].who==='g'?'b':'g'):null;
+const amount=()=>Number($('amt').value.replace(/\D/g,''));
+const setAmt=n=>$('amt').value=n?Math.min(n,99999999).toLocaleString('ko-KR'):'';
+const showDow=()=>$('dow').textContent=$('date').value?D[dow($('date').value)]+'요일':'';
+const say=t=>$('msg').textContent=t;
+
+function defaults(){
+  if(edit)return;
+  if(!dirtyDate){$('date').value=today();showDow()}
+  if(!dirtyWho)radio('who',nextWho());
+}
+function reset(){edit=null;dirtyDate=dirtyWho=false;setAmt(0);radio('cat',C[0]);mode();defaults()}
+function mode(){
+  $('ftitle').textContent=edit?'기록 수정하기':'비용 기록하기';$('cancel').hidden=!edit;
+  $('save').disabled=!ready||busy;$('save').textContent=!ready?'불러오는 중':busy?'저장하는 중':edit?'수정 저장':'기록 추가';
+}
+function bars(box,items,total){
+  box.replaceChildren();
+  if(!total){box.append(el('p','empty','아직 이 기간의 기록이 없어요.'));return}
+  const mx=Math.max(...items.map(i=>i.v));
+  for(const it of items){const h=el('div','hb'),r=el('div'),u=el('u'),b=el('i');
+    r.append(el('span','',it.n),el('b','',won(it.v)));b.style.cssText=`width:${it.v/mx*100}%;background:${it.c}`;u.append(b);
+    h.append(r,u,el('small','',`${Math.round(it.v/total*100)}% · ${it.k}번`));box.append(h)}
+}
+function draw(){
+  const v=all?rows:rows.filter(r=>r.date.startsWith(mon)),sum=a=>a.reduce((s,r)=>s+r.amount,0),T=sum(v);
+  $('mon').textContent=all?'전체 기간':`${+mon.slice(0,4)}년 ${+mon.slice(5)}월`;$('all').setAttribute('aria-pressed',all);$('prev').disabled=$('nextm').disabled=all;
+  $('total').textContent=won(T);$('cnt').textContent=v.length?`${new Set(v.map(r=>r.date)).size}일 만나서 ${v.length}번 결제`:'첫 데이트 비용을 기록해 보세요';
+  const nw=nextWho();$('turn').textContent=nw?N[nw]+' 차례':'아직 몰라요';
+  $('last').textContent=rows[0]?`지난번: ${N[rows[0].who]}, ${won(rows[0].amount)}`:'기록하면 알려드려요';
+  const w=[1,2,3,4,5,6,0].map(d=>{const a=v.filter(r=>dow(r.date)===d);return{d,k:a.length,g:sum(a.filter(r=>r.who==='g')),b:sum(a.filter(r=>r.who==='b')),t:sum(a)}}),mx=Math.max(1,...w.map(x=>x.t));
+  const kept=document.activeElement?.dataset?.d;$('chart').replaceChildren();
+  for(const x of w){const b=el('button'),p=el('div','plot');b.type='button';b.dataset.d=x.d;b.setAttribute('aria-pressed',sel===x.d);
+    b.setAttribute('aria-label',`${D[x.d]}요일 총 ${won(x.t)}, 여친 ${won(x.g)}, 남친 ${won(x.b)}`);
+    if(x.t)p.append(el('span','',short(x.t)));
+    let first=true;for(const k of['b','g'])if(x[k]){const i=el('i',first?'top':'');first=false;i.style.cssText=`height:${Math.max(3,x[k]/mx*180)}px;background:var(--${k})`;p.append(i)}
+    b.append(p,el('span','day',D[x.d]));
+    b.onclick=()=>{sel=sel===x.d?null:x.d;draw()};b.onpointerenter=()=>tell(x);b.onpointerleave=()=>rest(w,T);
+    $('chart').append(b);if(kept===String(x.d))b.focus()}
+  rest(w,T);
+  bars($('ppl'),['g','b'].map(k=>{const a=v.filter(r=>r.who===k);return{n:N[k],v:sum(a),k:a.length,c:`var(--${k})`}}),T);
+  bars($('catb'),C.map(c=>{const a=v.filter(r=>r.cat===c);return{n:c,v:sum(a),k:a.length,c:'var(--mute)'}}).filter(x=>x.v).sort((a,b)=>b.v-a.v),T);
+  $('ul').replaceChildren();
+  for(const r of v){const li=el('li'),who=el('span'),dt=el('i','dot'),act=el('div','act');dt.style.background=`var(--${r.who})`;who.append(dt,`${N[r.who]} · ${r.cat}`);
+    const e=el('button','ghost','수정'),x=el('button','ghost','삭제');e.onclick=()=>startEdit(r);x.onclick=()=>del(r);act.append(e,x);
+    li.append(el('span','',`${all?r.date.slice(0,4)+'년 ':''}${+r.date.slice(5,7)}월 ${+r.date.slice(8)}일 (${D[dow(r.date)]})`),who,el('strong','',won(r.amount)),act);$('ul').append(li)}
+  $('none').textContent=v.length?'':'이 기간의 기록이 없어요.';
+}
+const tell=x=>$('read').textContent=x.t?`${D[x.d]}요일: 총 ${won(x.t)} (여친 ${won(x.g)}, 남친 ${won(x.b)}), ${x.k}번 결제`:`${D[x.d]}요일에는 쓴 돈이 없어요.`;
+function rest(w,T){const s=w.find(x=>x.d===sel);if(s)return tell(s);
+  if(!T)return $('read').textContent='기록을 추가하면 요일별 막대가 생겨요.';
+  const m=w.reduce((a,b)=>b.t>a.t?b:a);$('read').textContent=`${D[m.d]}요일에 가장 많이 썼어요. 막대를 누르면 자세히 볼 수 있어요.`}
+function startEdit(r){edit={id:r.id,at:r.at};$('date').value=r.date;showDow();radio('who',r.who);radio('cat',r.cat);setAmt(r.amount);say('');mode();$('ftitle').scrollIntoView({block:'center'});$('amt').focus({preventScroll:true})}
+const fail=()=>say('저장하지 못했어요. 시크릿 모드이거나 브라우저 저장 공간이 막혀 있을 수 있어요.');
+async function del(r){if(busy||!ready)return;busy=true;mode();
+  try{await col.doc(r.id).delete();gone=r;if(edit?.id===r.id)reset();$('undo').hidden=false;clearTimeout(ut);ut=setTimeout(()=>$('undo').hidden=true,8000)}catch(e){fail(e)}
+  busy=false;mode()}
+$('undob').onclick=async()=>{$('undo').hidden=true;const r=gone;gone=null;if(r)try{await col.doc(r.id).set({date:r.date,who:r.who,cat:r.cat,amount:r.amount,at:r.at})}catch(e){gone=r;$('undo').hidden=false;fail(e)}};
+$('f').onsubmit=async e=>{e.preventDefault();if(!ready||busy)return;defaults();
+  const o={date:$('date').value,who:val('who'),cat:val('cat'),amount:amount(),at:edit?.at??Date.now()};
+  if(!o.date)return say('날짜를 골라 주세요.');if(!o.who)return say('누가 냈는지 골라 주세요.');if(!o.amount){say('금액을 입력해 주세요.');return $('amt').focus()}
+  busy=true;mode();
+  try{const was=edit;await(was?col.doc(was.id):col.doc()).set(o);mon=o.date.slice(0,7);busy=false;reset();draw();say(was?'수정했어요.':`${D[dow(o.date)]}요일, ${N[o.who]} ${won(o.amount)} 기록했어요.`)}
+  catch(x){busy=false;mode();fail(x)}};
+$('cancel').onclick=()=>{reset();say('')};
+$('amt').oninput=()=>setAmt(amount());
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>setAmt(amount()+ +b.dataset.a));
+$('date').oninput=()=>{dirtyDate=true;showDow()};
+document.getElementsByName('who').forEach(r=>r.onchange=()=>dirtyWho=true);
+const step=n=>{const d=new Date(+mon.slice(0,4),+mon.slice(5)-1+n,1);mon=d.getFullYear()+'-'+p2(d.getMonth()+1);sel=null;draw()};
+$('prev').onclick=()=>step(-1);$('nextm').onclick=()=>step(1);$('all').onclick=()=>{all=!all;sel=null;draw()};
+document.addEventListener('visibilitychange',()=>document.hidden||defaults());
+
+function start(){
+  reset();
+  draw();
+  col=store;
+  col.onSnapshot(q=>{
+    rows=q.docs.map(d=>({...d.data(),id:d.id})).filter(r=>/^\d{4}-\d\d-\d\d$/.test(r.date)&&N[r.who]&&r.amount>0).map(r=>({...r,amount:Number(r.amount),cat:C.includes(r.cat)?r.cat:'기타'})).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+    if(!ready){ready=true;mode()}
+    draw();defaults();
+  });
+}
+// 백업: 기록을 파일로 저장하고 다시 불러오기
+$('out').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(store.read(),null,2)],{type:'application/json'}));a.download=`date-cost-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('inb').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{const k=store.merge(JSON.parse(await f.text()));$('bmsg').textContent=`기록 ${k}개를 불러왔어요.`}
+  catch(e){$('bmsg').textContent='이 파일은 불러올 수 없어요. 이 페이지에서 백업한 파일인지 확인해 주세요.'}};
+start();
+}</script></body></html>
