@@ -111,7 +111,7 @@ fieldset{border:0;padding:0;margin:0 0 18px}legend,.lab{display:block;padding:0;
 <div id="undo" role="status" hidden><span>삭제했어요</span><button id="undob">되돌리기</button></div>
 
 <script>{
-const $=i=>document.getElementById(i),D='일월화수목금토',N={g:'여친',b:'남친'},C=['식사','카페','영화·놀이','교통','선물','기타'];
+const $=i=>document.getElementById(i),D='일월화수목금토',N={g:'여친',b:'남친'},C=['식사','카페','영화·놀이','교통','선물','간식', '편의점', '용돈', '기타'];
 const won=n=>n.toLocaleString('ko-KR')+'원',p2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const dow=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
